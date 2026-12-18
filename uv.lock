@@ -14,6 +14,7 @@ members = [
     "qfield-driver",
     "qfield-fetch",
     "qfield-mcp",
+    "qfield-plugin-dev-tools",
 ]
 default-groups = ["dev", "lint"]
 
@@ -1284,6 +1285,21 @@ requires-dist = [
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "qfield-driver", extras = ["cloud"], editable = "components/qfield-driver" },
     { name = "qfield-fetch", editable = "components/qfield-fetch" },
+]
+
+[[package]]
+name = "qfield-plugin-dev-tools"
+version = "0.0.0"
+source = { editable = "components/qfield-plugin-dev-tools" }
+dependencies = [
+    { name = "qfield-fetch" },
+    { name = "typer" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "qfield-fetch", editable = "components/qfield-fetch" },
+    { name = "typer", specifier = ">=0.16" },
 ]
 
 [[package]]

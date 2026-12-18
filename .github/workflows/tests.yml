@@ -7,6 +7,7 @@ on:
       - 'components/pytest-qfield/**'
       - '.github/actions/setup-pytest-qfield/**'
       - 'components/qfield-fetch/**'
+      - 'components/qfield-plugin-dev-tools/**'
       - 'pyproject.toml'
       - '.github/workflows/tests.yml'
       - 'uv.lock'
@@ -16,6 +17,7 @@ on:
       - 'components/pytest-qfield/**'
       - '.github/actions/setup-pytest-qfield/**'
       - 'components/qfield-fetch/**'
+      - 'components/qfield-plugin-dev-tools/**'
       - 'pyproject.toml'
       - '.github/workflows/tests.yml'
       - 'uv.lock'
@@ -31,6 +33,17 @@ jobs:
         run: |
           uv sync --package qfield-fetch --all-groups
           uv run --package qfield-fetch pytest -v -c components/qfield-fetch/pyproject.toml components/qfield-fetch/test
+
+  plugin-dev-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+      - name: Run tests
+        run: |
+          uv sync --package qfield-plugin-dev-tools --all-groups
+          uv run --package qfield-plugin-dev-tools pytest -v -c components/qfield-plugin-dev-tools/pyproject.toml components/qfield-plugin-dev-tools/test
 
   pytest:
     runs-on: ubuntu-latest

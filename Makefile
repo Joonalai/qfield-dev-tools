@@ -13,7 +13,7 @@ ARGS ?=
 
 APP_GROUPS := --all-extras --all-groups
 
-.PHONY: help venv sync-pytest-qfield pyqt test test-fetch test-qfield test-driver \
+.PHONY: help venv sync-pytest-qfield pyqt test test-fetch test-plugin-tools test-qfield test-driver \
     test-e2e test-mcp test-cloud cloud-up cloud-down lint hooks lock
 
 help: ## Show the targets
@@ -32,10 +32,13 @@ sync-pytest-qfield:
 pyqt: ## Add the PyQt6 wheel matching the system Qt, uv sync removes it
 	uv pip install "PyQt6==$$($(SYSTEM_PYTHON) -c "from PyQt6.QtCore import QT_VERSION_STR; print(QT_VERSION_STR.rsplit('.', 1)[0])").*"
 
-test: test-fetch test-qfield test-driver test-e2e test-mcp ## Run every suite except the cloud tests
+test: test-fetch test-plugin-tools test-qfield test-driver test-e2e test-mcp ## Run every suite except the cloud tests
 
 test-fetch: sync-qfield-fetch ## qfield-fetch tests
 	uv run --no-sync pytest components/qfield-fetch $(ARGS)
+
+test-plugin-tools: sync-qfield-plugin-dev-tools ## qfield-plugin-dev-tools tests
+	uv run --no-sync pytest components/qfield-plugin-dev-tools/test $(ARGS)
 
 test-qfield: sync-pytest-qfield ## pytest-qfield tests
 	uv run --no-sync pytest --qgis_disable_gui components/pytest-qfield $(ARGS)

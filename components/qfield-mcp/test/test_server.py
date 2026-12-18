@@ -484,13 +484,13 @@ def test_cloud_up_runs_a_local_checkout_by_default(
 def test_cloud_attach_uses_a_running_stack_without_starting_it(
     movable_stack: type[MovableStack],
 ) -> None:
-    result = call("cloud_attach", ref="v1", name="vallu_e2e", https_port=8443)
+    result = call("cloud_attach", ref="v1", name="myplugin_e2e", https_port=8443)
 
     stack = movable_stack.instances[0]
     assert not stack.upped
     assert server._stack is stack
     assert "https://localhost:8443" in result
-    assert "vallu_e2e" in result
+    assert "myplugin_e2e" in result
     assert "https://localhost:8443 up" in call("cloud_status")
 
 
@@ -500,7 +500,7 @@ def test_cloud_attach_names_what_it_looked_for(
     movable_stack.running = False
 
     with pytest.raises(Exception, match=r"No QFieldCloud answers at"):
-        call("cloud_attach", ref="v1", name="vallu_e2e")
+        call("cloud_attach", ref="v1", name="myplugin_e2e")
 
     assert server._stack is None
 
@@ -510,8 +510,8 @@ def test_cloud_attach_refuses_a_project_that_does_not_own_the_url(
 ) -> None:
     movable_stack.owned = False
 
-    with pytest.raises(Exception, match=r"vallu_e2e does not run it.*Check `name`"):
-        call("cloud_attach", ref="v1", name="vallu_e2e", https_port=8443)
+    with pytest.raises(Exception, match=r"myplugin_e2e does not run it.*Check `name`"):
+        call("cloud_attach", ref="v1", name="myplugin_e2e", https_port=8443)
 
     assert server._stack is None
 
@@ -531,7 +531,7 @@ def test_cloud_up_leaves_a_stack_of_another_run_alone(
     movable_stack.configured = False
 
     with pytest.raises(Exception, match=r"did not configure it.*cloud_attach"):
-        call("cloud_up", ref="v1", name="vallu_e2e")
+        call("cloud_up", ref="v1", name="myplugin_e2e")
 
     assert not movable_stack.instances[0].upped
     assert server._stack is None
