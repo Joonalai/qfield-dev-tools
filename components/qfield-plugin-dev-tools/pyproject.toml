@@ -2,7 +2,7 @@
 name = "qfield-plugin-dev-tools"
 description = "Run, package and install QField plugins while developing them"
 readme = "README.md"
-version = "0.0.0"
+version = "0.1.0"
 keywords = ["QField", "QGIS", "GIS", "plugin", "development"]
 license = "GPL-2.0-or-later"
 license-files = ["LICENSE"]
