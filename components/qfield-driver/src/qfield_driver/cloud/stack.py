@@ -72,6 +72,9 @@ DISABLED_SERVICES = ("ofelia",)
 RESOLVER_SCRIPT = "nginx-fix-resolver.sh"
 PROJECT_PREFIX = "pytest_qfieldcloud_"
 READY_TIMEOUT_S = 300
+DOCKER_SOCKET = "/var/run/docker.sock"
+BUILD_ATTEMPTS = 3
+BUILD_RETRY_PAUSE_S = 30
 CONTAINER_MARKERS = ("/.dockerenv", "/run/.containerenv")
 ADMIN = ("admin", "admin123")
 # Default host ports, by `QFieldCloudStack` field.
@@ -114,21 +117,38 @@ def _in_container() -> bool:
 
 
 def container_socket() -> str:
-    """Host path of the socket the worker uses for sibling containers."""
+    """Host path of the socket the worker uses for sibling containers.
+
+    `DOCKER_HOST` when it names a socket, else docker's socket when it exists,
+    and the rootless podman socket only when it does not.
+    """
     host = os.environ.get("DOCKER_HOST", "")
     if host.startswith("unix://"):
-        return host.removeprefix("unix://")
-    if not host and _in_container():
-        # The engine resolves the worker's bind mount on the host, not here.
-        LOGGER.warning(
-            "Running in a container without DOCKER_HOST, the socket path guessed"
-            " here may not exist on the host and package jobs would stay pending."
-            " Mount the socket, the repository and the qfield-fetch cache at their"
-            " host paths and set DOCKER_HOST=unix://<host socket path>."
-        )
+        path, source = host.removeprefix("unix://"), "DOCKER_HOST"
+    elif host:
+        path, source = _fallback_socket(), "the default, DOCKER_HOST is not a socket"
+    else:
+        if _in_container():
+            # The engine resolves the worker's bind mount on the host, not here.
+            LOGGER.warning(
+                "Running in a container without DOCKER_HOST, the socket path"
+                " guessed here may not exist on the host and package jobs would"
+                " stay pending. Mount the socket, the repository and the"
+                " qfield-fetch cache at their host paths and set"
+                " DOCKER_HOST=unix://<host socket path>."
+            )
+        path, source = _fallback_socket(), "the default"
+    LOGGER.info("Container socket %s, from %s", path, source)
+    return path
+
+
+def _fallback_socket() -> str:
+    docker = Path(DOCKER_SOCKET)
     podman = Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent"))
     podman /= "podman/podman.sock"
-    return str(podman) if podman.exists() else "/var/run/docker.sock"
+    if not docker.exists() and podman.exists():
+        return str(podman)
+    return str(docker)
 
 
 def host_address() -> str:
@@ -539,6 +559,24 @@ class QFieldCloudStack:
             )
             raise StackError(msg)
 
+    def _build(self, services: list[str]) -> None:
+        """Build images, retrying the downloads that now and then fail."""
+        for attempt in range(1, BUILD_ATTEMPTS + 1):
+            try:
+                self.compose("--profile", "*", "build", *services)
+            except StackError as error:
+                if "failed to solve" not in str(error) or attempt == BUILD_ATTEMPTS:
+                    raise
+                LOGGER.warning(
+                    "Image build failed to solve, retrying in %d s (%d/%d)",
+                    BUILD_RETRY_PAUSE_S,
+                    attempt,
+                    BUILD_ATTEMPTS,
+                )
+                time.sleep(BUILD_RETRY_PAUSE_S)
+            else:
+                return
+
     def _up(self) -> None:
         source = self.prepare_source()
         version = source_version(source, self.ref)
@@ -549,7 +587,7 @@ class QFieldCloudStack:
             LOGGER.info(
                 "Building QFieldCloud %s %s, this takes a while", version, missing
             )
-            self.compose("--profile", "*", "build", *missing)
+            self._build(missing)
             self._tag_images(built, version)
         elif self.is_up() and not self.reconfigured:
             if not self.runs_here():

@@ -27,6 +27,16 @@ from typing import Annotated
 
 import typer
 
+from qfield_driver.cloud.client import CloudError
+from qfield_driver.cloud.manual import (
+    check_socket,
+    format_state,
+    start_session,
+    write_state,
+)
+from qfield_driver.cloud.manual import (
+    doctor as run_doctor,
+)
 from qfield_driver.cloud.stack import (
     HOSTED,
     SOURCE_ENV,
@@ -108,20 +118,76 @@ def show_ref(
 
 
 @app.command()
-def up(
+def up(  # noqa: PLR0913, PLR0917 one parameter per CLI option
     ref: Ref = HOSTED,
     cache_dir: CacheDir = None,
     source_dir: SourceDir = None,
     port_offset: PortOffset = 0,
+    user: Annotated[
+        list[str] | None,
+        typer.Option(help="User to create, `name` or `name:password`. Repeatable."),
+    ] = None,
+    project: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            file_okay=False,
+            help="Project directory to upload and package. Owned by the first --user.",
+        ),
+    ] = None,
+    project_name: Annotated[
+        str | None,
+        typer.Option(help="Name of the cloud project, the directory name by default."),
+    ] = None,
+    state: Annotated[
+        Path | None,
+        typer.Option(help="Write the URL, ids and credentials here as JSON."),
+    ] = None,
 ) -> None:
-    """Build and start a stack, and print its URL."""
+    """Build and start a stack, and print its URL.
+
+    With --user or --project, also prints the credentials and project id.
+    """
     stack = _stack(ref, cache_dir, source_dir, port_offset)
+    socket_check = check_socket()
+    if not socket_check.ok:
+        typer.echo(f"{socket_check.name}: {socket_check.detail}", err=True)
+        raise typer.Exit(1)
     try:
         stack.up()
-    except StackError as error:
-        typer.echo(error, err=True)
+        if not (user or project or state):
+            typer.echo(stack.url)
+            return
+        session = start_session(stack, user or [], project, project_name)
+    except (StackError, CloudError) as error:
+        typer.echo(f"{error}\nRun `qfdc doctor` for the full checklist.", err=True)
         raise typer.Exit(1) from error
-    typer.echo(stack.url)
+    typer.echo(format_state(session))
+    if state:
+        write_state(session, state)
+    if not session["ok"]:
+        raise typer.Exit(1)
+
+
+@app.command()
+def doctor(
+    ref: Ref = HOSTED,
+    cache_dir: CacheDir = None,
+    source_dir: SourceDir = None,
+    port_offset: PortOffset = 0,
+    busybox: Annotated[  # noqa: FBT002 Typer flag
+        bool,
+        typer.Option(help="Test the cache mount in busybox, pulled if missing."),
+    ] = False,
+) -> None:
+    """Check the engine socket, cache directory, ports and images before `up`."""
+    checks = run_doctor(
+        _stack(ref, cache_dir, source_dir, port_offset), busybox=busybox
+    )
+    for check in checks:
+        typer.echo(f"{'ok  ' if check.ok else 'FAIL'} {check.name}: {check.detail}")
+    if not all(check.ok for check in checks):
+        raise typer.Exit(1)
 
 
 @app.command()
