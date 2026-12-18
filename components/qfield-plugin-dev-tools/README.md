@@ -50,6 +50,51 @@ Running it by hand does not replace tests:
 - [pytest-qfield-e2e](https://github.com/Joonalai/qfield-dev-tools/tree/main/components/pytest-qfield-e2e) tests it in a real
   QField with taps, forms, positioning and a local QFieldCloud.
 
+## Translate it
+
+```bash
+qfield-plugin translations add ./my-plugin fi      # i18n/main_fi.ts, from your qsTr texts
+qfield-plugin translations update ./my-plugin      # after you change texts, all languages
+qfield-plugin translations release ./my-plugin     # main_fi.qm next to main.qml
+qfield-plugin start ./my-plugin --locale fi        # see it in QField
+```
+
+Write the texts in QML and JS with `qsTr("...")` (or `qsTranslate`), the context is the
+file name. Translate `i18n/main_<language>.ts` in Qt Linguist or by hand. QField loads
+`main_<language>.qm` from the folder of `main.qml` for the language it runs in, and falls
+back from `fi_FI` to `fi`. Only the `.qm` files ship, the `i18n` folder and `.ts` files stay
+out of the zip and of `deploy`.
+
+- Without configuration the languages are the `main_<language>.ts` files that exist, in
+  `<plugin folder>/i18n`, and every `.qml` and `.js` file of the plugin is searched.
+  For anything else, set it once in the `pyproject.toml` at or above the plugin, as
+  `qgis-plugin-dev-tools` does. Paths are relative to that file, and options on the
+  command line win:
+
+  ```toml
+  [tool.qfield_plugin_dev_tools]
+  translation_language_codes = ["en", "fi", "sv"]       # --language
+  translation_i18n_path = "i18n"                        # --i18n-dir
+  translation_search_paths = ["plugin/main.qml", "plugin/components", "plugin/js"]
+  translation_function_aliases = ["qsTranslate+=tr"]    # --function-alias
+  translation_source_language = "en"                    # --source-language
+  translation_no_obsolete = true                        # --no-obsolete / --keep-obsolete
+  ```
+
+- A plugin that calls `tr("Context", "Text")` needs the alias `qsTranslate+=tr`, because
+  lupdate does not know `tr`. `update` refuses to write a file that has translations
+  when lupdate finds no texts at all, which is what a missing alias looks like.
+- The source language's file only holds the plural forms of `%n` texts (lupdate
+  `-pluralonly`), the other texts are their own translation.
+- A language in the list without a `.ts` file gets one with `update`. A `.ts` file that is
+  not in the list is left alone and named.
+- It needs Qt 6's `lupdate` and `lrelease` (Debian `qt6-l10n-tools`, Fedora `qt6-linguist`,
+  Arch `qt6-tools`). They are found in `QT6_BIN`, on `PATH` and in the usual Qt folders, and
+  a Qt 5 `lupdate` is skipped.
+- The locations in the `.ts` files are relative, so they are the same on every machine.
+- This is for app plugins with a `main.qml`. QField names the translation of a project
+  plugin differently.
+
 ## Package it
 
 ```bash
@@ -58,8 +103,8 @@ qfield-plugin zip ./my-plugin       # ./dist/my-plugin[-v<version>].zip
 
 The zip follows QField's rules: `main.qml` at the root, named after the folder.
 `-v<version>` comes from `metadata.txt`, which QField strips on install. The zip goes into
-`dist` of the current directory, `--output-dir` changes that. Hidden files, caches and
-`dist` stay out. Install it in QField with "Install plugin from URL".
+`dist` of the current directory, `--output-dir` changes that. Hidden files, caches, `dist` and
+translation sources stay out. Install it in QField with "Install plugin from URL".
 
 ## Put it into the QField you use every day
 
