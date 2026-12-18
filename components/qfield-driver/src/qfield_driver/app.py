@@ -44,12 +44,16 @@ from qfield_driver.positioning import (
     FixQuality,
     NmeaServer,
 )
+from qfield_plugin_dev_tools.profile import (  # noqa: F401 settings_key stays importable here
+    PLUGINS_DIR,
+    plugin_settings,
+    settings_key,
+)
 
 LOGGER = logging.getLogger(__name__)
 
 DRIVER_NAME = "qfield_driver"
 DRIVER_SOURCE = Path(__file__).parent / "driver" / DRIVER_NAME
-PLUGINS_DIR = "Documents/QField Documents/QField/plugins"
 SCREEN_SIZE = (1280, 800)
 BINARY_ENV = "QFIELD_APP_BINARY"
 START_TIMEOUT_S = 90
@@ -90,25 +94,11 @@ def local_app(path: str | Path) -> Path:
     return app_run
 
 
-def settings_key(main_qml: Path) -> str:
-    """Return a plugin's key in `QField.conf`."""
-    return str(main_qml).replace("/", "_").replace(" ", "%20")
-
-
 def install_app_plugin(home: Path, source: Path, uuid: str) -> Path:
     """Copy an app plugin into a profile, and return its `main.qml`."""
     target = home / PLUGINS_DIR / uuid
     shutil.copytree(source, target, dirs_exist_ok=True)
     return target / "main.qml"
-
-
-def _plugin_settings(main_qml: Path, uuid: str) -> str:
-    key = settings_key(main_qml)
-    return (
-        f"plugins\\{key}\\userEnabled=true\n"
-        f"plugins\\{key}\\permissionGranted=true\n"
-        f"plugins\\{key}\\uuid={uuid}\n"
-    )
 
 
 def _ini_value(value: object) -> str:
@@ -136,16 +126,16 @@ def seed_profile(
     """
     driver = install_app_plugin(home, DRIVER_SOURCE, DRIVER_NAME)
     driver.write_text(driver.read_text().replace("__ENDPOINT__", endpoint))
-    plugins = _plugin_settings(driver, DRIVER_NAME)
+    plugins = plugin_settings(driver, DRIVER_NAME)
     for uuid, source in (app_plugins or {}).items():
-        plugins += _plugin_settings(install_app_plugin(home, source, uuid), uuid)
+        plugins += plugin_settings(install_app_plugin(home, source, uuid), uuid)
     groups: dict[str, list[str]] = {
         "General": ["enableInfoCollection=false"],
         # QField 4.2.9 reads `showDashboardGuide` (qgismobileapp.qml), while its
         # `blockGuides()` writes the misspelled `showDashBoardGuide`, so the
         # spelling here must not be "fixed" to match.
         "QField": ["showMapCanvasGuide=false", "showDashboardGuide=false"],
-        "qfield": plugins.splitlines(),
+        "qfield": plugins,
     }
     for key, value in (settings or {}).items():
         group, _, name = key.rpartition("/") if "/" in key else ("General", "", key)

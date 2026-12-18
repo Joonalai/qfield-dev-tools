@@ -4,6 +4,9 @@ Drive a real QField app from Python. It starts the stock QField release AppImage
 uses it like a user: real taps, real typing, real forms, real projects. The `cloud`
 extra adds a local QFieldCloud, for several devices syncing through it.
 
+**Developing a QField plugin?** [qfield-plugin-dev-tools](https://github.com/Joonalai/qfield-dev-tools/tree/main/components/qfield-plugin-dev-tools)
+runs a real QField on it, packages it and installs it. The driver is for testing.
+
 The driver has no pytest dependency. [pytest-qfield-e2e](https://github.com/Joonalai/qfield-dev-tools/tree/main/components/pytest-qfield-e2e)
 wraps it in fixtures, and [qfield-mcp](https://github.com/Joonalai/qfield-dev-tools/tree/main/components/qfield-mcp)
 lets AI agents drive it.

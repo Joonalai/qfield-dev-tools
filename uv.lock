@@ -1240,6 +1240,7 @@ source = { editable = "components/qfield-driver" }
 dependencies = [
     { name = "python-xlib" },
     { name = "qfield-fetch" },
+    { name = "qfield-plugin-dev-tools" },
 ]
 
 [package.optional-dependencies]
@@ -1253,6 +1254,7 @@ cloud = [
 requires-dist = [
     { name = "python-xlib", specifier = ">=0.33" },
     { name = "qfield-fetch", editable = "components/qfield-fetch" },
+    { name = "qfield-plugin-dev-tools", editable = "components/qfield-plugin-dev-tools" },
     { name = "requests", marker = "extra == 'cloud'", specifier = ">=2.32" },
     { name = "typer", marker = "extra == 'cloud'", specifier = ">=0.16" },
     { name = "urllib3", marker = "extra == 'cloud'", specifier = ">=2" },

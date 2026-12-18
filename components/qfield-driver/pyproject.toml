@@ -17,6 +17,7 @@ classifiers = [
 dependencies = [
     "python-xlib>=0.33",
     "qfield-fetch",
+    "qfield-plugin-dev-tools",
 ]
 
 [project.optional-dependencies]
@@ -32,6 +33,7 @@ qfdc = "qfield_driver.cloud.cli:app"
 
 [tool.uv.sources]
 qfield-fetch = { workspace = true }
+qfield-plugin-dev-tools = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.10.9,<0.14.0"]
