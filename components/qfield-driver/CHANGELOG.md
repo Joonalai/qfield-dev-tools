@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.5.0 (2026-12-18)
+
+### Build System
+
+- **deps**: Require qfield-plugin-dev-tools >=0.1.0 in dependents
+  ([`16a6205`](https://github.com/Joonalai/qfield-dev-tools/commit/16a62054054b570842644f52523c98453306cee1))
+
+### Features
+
+- Add qfdc doctor, project setup and socket detection
+  ([`9edeee0`](https://github.com/Joonalai/qfield-dev-tools/commit/9edeee0bf488d33423fc7f12508fa2b540b88d36))
+
+
 ## v0.4.0 (2026-11-27)
 
 ### Features
