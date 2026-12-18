@@ -194,6 +194,29 @@ qfdc prune                              # remove the stacks of older releases
 `qfdc` is short for `qfield-driver-cloud`. `up` and `down` take `--port-offset`, see
 below.
 
+### A stack for manual testing
+
+```bash
+qfdc doctor                       # engine socket, cache directory, ports, compose
+qfdc doctor --busybox             # test the cache mount in busybox, pulled if missing
+qfdc up --user surveyor --user surveyor_b:secret \
+        --project ~/projects/survey --state stack.json
+```
+
+`up` then creates the users, uploads and packages the project (the first user owns it,
+the others are editors), and prints the URL, port, project id, the package job status
+and every user name and password. `--state` writes the same as JSON, with `"ok"`.
+A failed package job still prints and saves everything, with the job feedback, and
+exits 1. The project stays in the stack. The passwords are disposable test values, `qfdc-test-123` unless given as
+`name:password`.
+
+`up` first checks that the engine answers on the socket, and stops with the fix when
+it does not. Run `qfdc doctor` for the full checklist.
+
+The engine socket is `DOCKER_HOST`, else `/var/run/docker.sock` when it exists, else the
+rootless podman socket. The choice is logged at INFO. Image builds that fail with `failed to
+solve` are retried three times, 30 s apart.
+
 ### Several stacks at once
 
 Runs on one stack share its admin token, and one run's login ends the other's session

@@ -366,6 +366,76 @@ def no_docker_host(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("no_docker_host")
+def test_socket_prefers_an_existing_docker_socket_over_podman(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "podman").mkdir()
+    (tmp_path / "podman/podman.sock").touch()
+    docker = tmp_path / "docker.sock"
+    docker.touch()
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setattr(stack_module, "DOCKER_SOCKET", str(docker))
+
+    assert stack_module.container_socket() == str(docker)
+
+
+@pytest.mark.usefixtures("no_docker_host")
+def test_socket_falls_back_to_podman_last(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "podman").mkdir()
+    (tmp_path / "podman/podman.sock").touch()
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setattr(stack_module, "DOCKER_SOCKET", str(tmp_path / "none.sock"))
+
+    assert stack_module.container_socket() == str(tmp_path / "podman/podman.sock")
+
+
+def test_socket_choice_is_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("DOCKER_HOST", "unix:///x.sock")
+    caplog.set_level("INFO")
+
+    stack_module.container_socket()
+
+    assert "Container socket /x.sock, from DOCKER_HOST" in caplog.text
+
+
+def test_build_retries_failed_to_solve(
+    stack: QFieldCloudStack, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    attempts = []
+
+    def compose(*args: str, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        attempts.append(args)
+        if len(attempts) < 3:
+            msg = "failed to solve: download"
+            raise stack_module.StackError(msg)
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(stack, "compose", compose)
+    monkeypatch.setattr(stack_module.time, "sleep", lambda _s: None)
+
+    stack._build(["app"])
+
+    assert len(attempts) == 3
+
+
+def test_build_does_not_retry_other_errors(
+    stack: QFieldCloudStack, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def compose(*_args: str, **_kwargs: object) -> None:
+        msg = "syntax error"
+        raise stack_module.StackError(msg)
+
+    monkeypatch.setattr(stack, "compose", compose)
+
+    with pytest.raises(stack_module.StackError):
+        stack._build(["app"])
+
+
+@pytest.mark.usefixtures("no_docker_host")
 def test_socket_warns_in_a_container_without_docker_host(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
