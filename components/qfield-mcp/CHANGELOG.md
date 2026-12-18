@@ -2,6 +2,19 @@
 
 <!-- version list -->
 
+## v0.4.0 (2026-12-18)
+
+### Build System
+
+- **deps**: Require qfield-driver >=0.5.0 in dependents
+  ([`ee6662b`](https://github.com/Joonalai/qfield-dev-tools/commit/ee6662b11f6735e6010387a9376066ea4ee86793))
+
+### Features
+
+- **plugin**: Add qfield-plugin-dev-tools
+  ([`6ff6a1e`](https://github.com/Joonalai/qfield-dev-tools/commit/6ff6a1e3951372299f3c525c60a723cee207e954))
+
+
 ## v0.3.0 (2026-11-27)
 
 ### Build System
