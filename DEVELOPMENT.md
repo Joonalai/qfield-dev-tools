@@ -87,6 +87,7 @@ uv run --package qfield-mcp --all-extras --all-groups pytest components/qfield-m
 Command line helpers, after syncing the component:
 
 - `qff` (alias of `qfield-fetch`): `qff appimage 4.2.9`, `qff source 4.2.9`, `qff list`, `qff remove source v4.2.9`
+- `qfield-plugin`: `qfield-plugin start ./plugin`, `qfield-plugin zip|deploy|clean`
 - `qfdc` (alias of `qfield-driver-cloud`): `qfdc ref`, `qfdc up`, `qfdc prune`, `qfdc down`
 
 Run qfield-mcp from the checkout, `--no-sync` keeps the server from syncing the shared `.venv`:
