@@ -37,8 +37,22 @@ from qfield_plugin_dev_tools.plugins import (
     zip_plugin,
 )
 from qfield_plugin_dev_tools.start import profile_dir, run_qfield, seed_profile
+from qfield_plugin_dev_tools.translations import (
+    TranslationSettings,
+    add_language,
+    i18n_dir_of,
+    ignored_languages,
+    load_settings,
+    release_translations,
+    update_translations,
+    with_overrides,
+)
 
 app = typer.Typer(help="Develop QField plugins.", no_args_is_help=True)
+translations_app = typer.Typer(
+    help="Translate a plugin with Qt's lupdate and lrelease.", no_args_is_help=True
+)
+app.add_typer(translations_app, name="translations")
 
 PluginDir = Annotated[
     Path,
@@ -86,6 +100,60 @@ def _check_closed(conf: Path | None, *, force: bool) -> None:
     """Check your QField is closed, only when it is your own `QField.conf`."""
     if conf is None and not force:
         check_qfield_closed()
+
+
+I18nDir = Annotated[
+    Path | None,
+    typer.Option(
+        "--i18n-dir",
+        help="Folder of the main_<language>.ts files, <plugin folder>/i18n by default.",
+        show_default=False,
+    ),
+]
+FunctionAlias = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--function-alias",
+        help="lupdate alias such as qsTranslate+=tr, repeat for more.",
+        show_default=False,
+    ),
+]
+SourceLanguage = Annotated[
+    str | None,
+    typer.Option(
+        "--source-language",
+        help="Language of the texts. Its file only holds the plural forms.",
+        show_default=False,
+    ),
+]
+NoObsolete = Annotated[
+    bool | None,
+    typer.Option(
+        "--no-obsolete/--keep-obsolete",
+        help="Drop the texts that are gone from the files.",
+        show_default=False,
+    ),
+]
+
+
+def _settings(  # noqa: PLR0913 one parameter per option
+    plugin_dir: Path,
+    *,
+    i18n_dir: Path | None,
+    function_alias: list[str] | None,
+    source_language: str | None,
+    no_obsolete: bool | None,
+    languages: list[str] | None = None,
+) -> TranslationSettings:
+    settings = load_settings(plugin_dir)
+    return with_overrides(
+        settings,
+        languages=languages,
+        i18n_dir=i18n_dir.expanduser().absolute() if i18n_dir else None,
+        function_aliases=function_alias,
+        source_language=source_language,
+        no_obsolete=no_obsolete,
+    )
 
 
 @app.callback()
@@ -222,3 +290,85 @@ def zip_command(
     except PluginError as error:
         raise _fail(error) from error
     typer.echo(f"Zipped {archive}")
+
+
+@translations_app.command("add")
+def translations_add(  # noqa: PLR0913, PLR0917 one parameter per CLI option
+    plugin_dir: PluginDir,
+    language: Annotated[str, typer.Argument(help="Language such as fi or pt_BR.")],
+    i18n_dir: I18nDir = None,
+    function_alias: FunctionAlias = None,
+    source_language: SourceLanguage = None,
+    no_obsolete: NoObsolete = None,
+) -> None:
+    """Start the translation of a plugin into a language."""
+    try:
+        settings = _settings(
+            plugin_dir,
+            i18n_dir=i18n_dir,
+            function_alias=function_alias,
+            source_language=source_language,
+            no_obsolete=no_obsolete,
+        )
+        target = add_language(plugin_dir, language, settings)
+    except PluginError as error:
+        raise _fail(error) from error
+    typer.echo(f"Created {target}")
+
+
+@translations_app.command("update")
+def translations_update(  # noqa: PLR0913, PLR0917 one parameter per CLI option
+    plugin_dir: PluginDir,
+    language: Annotated[
+        list[str] | None,
+        typer.Option("--language", help="Only this language, repeat for more."),
+    ] = None,
+    i18n_dir: I18nDir = None,
+    function_alias: FunctionAlias = None,
+    source_language: SourceLanguage = None,
+    no_obsolete: NoObsolete = None,
+) -> None:
+    """Update the translation files with the plugin's current texts."""
+    try:
+        settings = _settings(
+            plugin_dir,
+            i18n_dir=i18n_dir,
+            function_alias=function_alias,
+            source_language=source_language,
+            no_obsolete=no_obsolete,
+            languages=language,
+        )
+        updated = update_translations(plugin_dir, settings)
+        ignored = ignored_languages(i18n_dir_of(plugin_dir, settings), settings)
+    except PluginError as error:
+        raise _fail(error) from error
+    for target in updated:
+        typer.echo(f"Updated {target}")
+    if ignored:
+        typer.echo(f"Not in the language list: {', '.join(ignored)}", err=True)
+
+
+@translations_app.command("release")
+def translations_release(
+    plugin_dir: PluginDir,
+    language: Annotated[
+        list[str] | None,
+        typer.Option("--language", help="Only this language, repeat for more."),
+    ] = None,
+    i18n_dir: I18nDir = None,
+) -> None:
+    """Compile the translations into the .qm files QField loads."""
+    try:
+        settings = _settings(
+            plugin_dir,
+            i18n_dir=i18n_dir,
+            function_alias=None,
+            source_language=None,
+            no_obsolete=None,
+            languages=language,
+        )
+        compiled = release_translations(plugin_dir, settings)
+    except PluginError as error:
+        raise _fail(error) from error
+    for target in compiled:
+        typer.echo(f"Compiled {target}")

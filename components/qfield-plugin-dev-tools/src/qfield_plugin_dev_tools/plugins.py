@@ -38,7 +38,8 @@ from qfield_plugin_dev_tools.profile import (
 
 PLUGIN_ENTRY = "main.qml"
 # Never part of a plugin: version control, caches and hidden files, earlier builds.
-SKIPPED_PATTERNS = (".*", "__pycache__", "dist", "*.zip")
+# Translation sources stay out, QField loads the `.qm` files.
+SKIPPED_PATTERNS = (".*", "__pycache__", "dist", "*.zip", "i18n", "*.ts")
 SKIPPED = shutil.ignore_patterns(*SKIPPED_PATTERNS)
 
 
@@ -187,14 +188,14 @@ def zip_plugin(plugin_dir: Path, output_dir: Path) -> Path:
         with zipfile.ZipFile(built, "w", zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(plugin_dir.rglob("*")):
                 relative = path.relative_to(plugin_dir)
-                if path.is_file() and not _excluded(relative):
+                if path.is_file() and not is_skipped(relative):
                     archive.write(path, relative.as_posix())
         output_dir.mkdir(parents=True, exist_ok=True)
         shutil.move(built, output)
     return output
 
 
-def _excluded(relative: Path) -> bool:
+def is_skipped(relative: Path) -> bool:
     """Whether a file is one of the `SKIPPED` kinds, as `copytree` would skip it."""
     return any(
         fnmatch(part, pattern)
