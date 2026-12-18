@@ -17,7 +17,7 @@ classifiers = [
 dependencies = [
     "python-xlib>=0.33",
     "qfield-fetch",
-    "qfield-plugin-dev-tools",
+    "qfield-plugin-dev-tools>=0.1.0,<0.2",
 ]
 
 [project.optional-dependencies]
