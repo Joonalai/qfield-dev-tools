@@ -1109,7 +1109,7 @@ requires-dist = [
 
 [[package]]
 name = "pytest-qfield-e2e"
-version = "0.2.2"
+version = "0.2.3"
 source = { editable = "components/pytest-qfield-e2e" }
 dependencies = [
     { name = "pytest" },
